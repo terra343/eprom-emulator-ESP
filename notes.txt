@@ -1,0 +1,32 @@
+1x 64kB => 
+  RAM_A11>RAM_A13 = EP_A11>EP_A13
+  RAM_A14 = EP_A14
+  CS2- = !A15 = !EP_A15 
+  EP_CS- = EP_CS1-
+1x 32kB => 
+  RAM_A11>RAM_A13 = EP_A11>EP_A13
+  RAM_A14 = EP_A14
+  CS2- = H (= A15)
+  EP_CS- = EP_CS1-
+2x 32kB => 
+  RAM_A11>RAM_A13 = EP_A11>EP_A13
+  RAM_A14 = EP_A14
+  CS2- = EP_CS2-
+  EP_CS- = EP_CS1- ^ EP_CS2-
+1x 16kB 
+  RAM_A11>RAM_A13 = EP_A11>EP_A13
+  RAM_A14 = L
+  CS2- = H
+  EP_CS- = EP_CS1-
+2x 16kB 
+  RAM_A11>RAM_A13 = EP_A11>EP_A13
+  RAM_A14 = L
+  CS2- = EP_CS2-
+  EP_CS- = EP_CS1- ^ EP_CS2-
+4x 16kB
+  RAM_A11>RAM_A13 = EP_A11>EP_A13
+  RAM_A14 = !(EP_CS3- ^ EP_CS4-)
+  CS2- = EP_CS2- ^ EP_CS4-
+  EP_CS- = EP_CS1- ^ EP_CS2- ^ EP_CS3- ^ EP_CS4-
+
+

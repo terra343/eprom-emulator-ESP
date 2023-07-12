@@ -1,0 +1,9 @@
+.pio
+.clang_complete
+.ccls
+*.bak
+*-bak
+*-backups
+*-rescue.dcm
+*-rescue.lib
+fp-info-cache
