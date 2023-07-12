@@ -1,4 +1,4 @@
-update=ven. 20 sept. 2019 17:12:37 CEST
+update=mer. 30 sept. 2020 19:19:48 CEST
 version=1
 last_client=kicad
 [general]

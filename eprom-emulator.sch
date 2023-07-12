@@ -1222,17 +1222,6 @@ NoConn ~ 8950 2200
 NoConn ~ 8950 2300
 NoConn ~ 8450 2300
 $Comp
-L Connector:Screw_Terminal_01x02 J2
-U 1 1 5D8855FD
-P 9900 5150
-F 0 "J2" H 9979 5096 50  0000 L CNN
-F 1 "Screw_Terminal_01x02" H 9980 5051 50  0001 L CNN
-F 2 "TerminalBlock:TerminalBlock_bornier-2_P5.08mm" H 9900 5150 50  0001 C CNN
-F 3 "~" H 9900 5150 50  0001 C CNN
-	1    9900 5150
-	1    0    0    -1  
-$EndComp
-$Comp
 L Device:CP_Small C14
 U 1 1 5D885778
 P 8550 5350
@@ -1289,48 +1278,35 @@ Wire Wire Line
 	6600 6050 6600 6150
 Wire Wire Line
 	2550 3100 2250 3100
-$Comp
-L Connector_Generic:Conn_01x10 J3
-U 1 1 5D8CC14C
-P 700 4800
-F 0 "J3" H 700 4200 50  0000 C CNN
-F 1 "Conn_01x09" H 1050 4350 50  0001 C CNN
-F 2 "Connector_Hirose:Hirose_DF13-10P-1.25DSA_1x10_P1.25mm_Vertical" H 700 4800 50  0001 C CNN
-F 3 "~" H 700 4800 50  0001 C CNN
-	1    700  4800
-	-1   0    0    1   
-$EndComp
-Text GLabel 900  4400 2    50   Output ~ 0
+Text GLabel 950  5100 0    50   Output ~ 0
 RESET
-Text GLabel 900  4500 2    50   Output ~ 0
+Text GLabel 950  5200 0    50   Output ~ 0
 WRITE
-Text GLabel 900  4600 2    50   Output ~ 0
+Text GLabel 950  5300 0    50   Output ~ 0
 LDEVSEL
-Text GLabel 900  4700 2    50   Output ~ 0
+Text GLabel 950  5500 0    50   Output ~ 0
 LADDRH
-Text GLabel 900  4800 2    50   Output ~ 0
+Text GLabel 950  5700 0    50   Output ~ 0
 LADDRL
-Text GLabel 900  4900 2    50   Output ~ 0
+Text GLabel 950  5600 0    50   Output ~ 0
 LDATA
-Text GLabel 900  5000 2    50   Output ~ 0
+Text GLabel 950  4800 0    50   Output ~ 0
 SCL
-Text GLabel 900  5100 2    50   Output ~ 0
+Text GLabel 950  4700 0    50   Output ~ 0
 SDA
 $Comp
 L power:GND #PWR0101
 U 1 1 5D8CD2FE
-P 950 5300
-F 0 "#PWR0101" H 950 5050 50  0001 C CNN
-F 1 "GND" H 955 5127 50  0000 C CNN
-F 2 "" H 950 5300 50  0001 C CNN
-F 3 "" H 950 5300 50  0001 C CNN
-	1    950  5300
+P 1450 6350
+F 0 "#PWR0101" H 1450 6100 50  0001 C CNN
+F 1 "GND" H 1455 6177 50  0000 C CNN
+F 2 "" H 1450 6350 50  0001 C CNN
+F 3 "" H 1450 6350 50  0001 C CNN
+	1    1450 6350
 	1    0    0    -1  
 $EndComp
 Wire Wire Line
-	900  5200 950  5200
-Wire Wire Line
-	950  5200 950  5300
+	1450 6250 1450 6350
 Wire Wire Line
 	1600 2500 2400 2500
 Connection ~ 1600 2500
@@ -1361,35 +1337,19 @@ F 3 "~" H 8850 5650 50  0001 C CNN
 $EndComp
 Wire Wire Line
 	8850 5050 8850 5150
-Connection ~ 8850 5150
 $Comp
 L power:+5V #PWR0102
 U 1 1 5D8F2728
-P 1000 4200
-F 0 "#PWR0102" H 1000 4050 50  0001 C CNN
-F 1 "+5V" H 1015 4373 50  0000 C CNN
-F 2 "" H 1000 4200 50  0001 C CNN
-F 3 "" H 1000 4200 50  0001 C CNN
-	1    1000 4200
+P 1650 4000
+F 0 "#PWR0102" H 1650 3850 50  0001 C CNN
+F 1 "+5V" H 1665 4173 50  0000 C CNN
+F 2 "" H 1650 4000 50  0001 C CNN
+F 3 "" H 1650 4000 50  0001 C CNN
+	1    1650 4000
 	1    0    0    -1  
 $EndComp
 Wire Wire Line
-	900  4300 1000 4300
-Wire Wire Line
-	1000 4300 1000 4200
-$Comp
-L Transistor_FET:BSS83P Q1
-U 1 1 5D8F7F4C
-P 9250 5250
-F 0 "Q1" V 9593 5250 50  0000 C CNN
-F 1 "BSS83P" V 9502 5250 50  0000 C CNN
-F 2 "Package_TO_SOT_SMD:SOT-23_Handsoldering" H 9450 5175 50  0001 L CIN
-F 3 "http://www.farnell.com/datasheets/1835997.pdf" H 9250 5250 50  0001 L CNN
-	1    9250 5250
-	0    1    -1   0   
-$EndComp
-Wire Wire Line
-	8850 5150 9050 5150
+	1650 4100 1650 4000
 Wire Wire Line
 	8850 5500 8850 5650
 Wire Wire Line
@@ -1402,22 +1362,10 @@ Connection ~ 8550 5500
 Wire Wire Line
 	8550 5500 8550 5650
 Wire Wire Line
-	8850 5500 9250 5500
-Wire Wire Line
-	9250 5500 9250 5450
-Connection ~ 8850 5500
-Wire Wire Line
 	8850 5150 8550 5150
 Connection ~ 8550 5150
 Wire Wire Line
 	8550 5150 8550 5250
-Wire Wire Line
-	9450 5150 9700 5150
-Wire Wire Line
-	9700 5250 9700 5500
-Wire Wire Line
-	9700 5500 9250 5500
-Connection ~ 9250 5500
 Text GLabel 8100 2400 0    50   Output ~ 0
 ~EP_CS1
 Text GLabel 7600 4575 3    50   Output ~ 0
@@ -1987,4 +1935,38 @@ Wire Wire Line
 Connection ~ 9100 3100
 Wire Wire Line
 	9100 3100 9100 3800
+$Comp
+L MCU_Arduino_Module:Sparkfun_Pro_Micro_5V A1
+U 1 1 5E0EC80C
+P 1450 5100
+F 0 "A1" H 1450 6281 50  0000 C CNN
+F 1 "Sparkfun_Pro_Micro_5V" H 1450 6190 50  0000 C CNN
+F 2 "Package_DIP:DIP-24_W15.24mm_Socket_LongPads" H 1450 5100 50  0001 C CNN
+F 3 "" H 1450 4100 50  0001 C CNN
+	1    1450 5100
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	1350 6250 1350 6100
+Wire Wire Line
+	1350 6250 1450 6250
+Wire Wire Line
+	1450 6250 1450 6100
+Connection ~ 1450 6250
+Wire Wire Line
+	1450 6250 1550 6250
+Wire Wire Line
+	1550 6250 1550 6100
+NoConn ~ 950  4500
+NoConn ~ 950  4600
+NoConn ~ 950  5800
+NoConn ~ 950  5400
+NoConn ~ 950  4900
+NoConn ~ 950  5000
+NoConn ~ 1950 4500
+NoConn ~ 1350 4100
+NoConn ~ 1950 5100
+NoConn ~ 1950 5200
+NoConn ~ 1950 5300
+NoConn ~ 1950 5400
 $EndSCHEMATC
