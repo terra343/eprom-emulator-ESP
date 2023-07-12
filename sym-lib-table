@@ -1,3 +1,4 @@
 (sym_lib_table
-  (lib (name MCU_Arduino_Module)(type Legacy)(uri /home/david/perso/elec/opentally-arduino-micro/mcu_arduino/MCU_Arduino_Module.lib)(options "")(descr ""))
+  (lib (name "MCU_Arduino_Module")(type "Legacy")(uri "/home/david/perso/elec/opentally-arduino-micro/mcu_arduino/MCU_Arduino_Module.lib")(options "")(descr ""))
+  (lib (name "eprom-emulator-rescue")(type "Legacy")(uri "${KIPRJMOD}/eprom-emulator-rescue.lib")(options "")(descr ""))
 )
