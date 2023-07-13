@@ -4142,6 +4142,10 @@
     (uuid fdf6b4fe-a57a-4648-a1c1-be229fec028f)
   )
 
+  (text "BUG: there should\nbe an inverter here" (at 106.934 185.928 0)
+    (effects (font (size 1.27 1.27)) (justify left bottom))
+    (uuid 8b36d6b5-02cf-43da-bead-3da812e7bbc3)
+  )
   (text "add a bit of delay" (at 187.96 111.76 90)
     (effects (font (size 1.27 1.27)) (justify left bottom))
     (uuid 92d03345-9eb2-4f9b-877e-1f2f09678d59)
