@@ -1,10 +1,18 @@
-#include <SPI.h>
+#include <Arduino.h>
 #include <CRC32.h>
 
+#ifdef USESPI
+#include <SPI.h>
+#else
+const int SSCLK = 3;
+const int SMOSI = 2;
+#endif
+
+
 #if defined(ARDUINO_AVR_PROMICRO16)
-const int LDDATA = 11;
-const int LDADDRH = 10;
-const int LDADDRL = 12;
+const int LDDATA = 16;
+const int LDADDRH = 10; // /!\ BUG in the silkscreen
+const int LDADDRL = 14; //     these 2 are swapped
 const int LDDEVSEL = 8;
 const int WRITE = 7;
 const int RESET = 6;
@@ -26,12 +34,13 @@ const int RESET = 6;
 #define E27C512 0x20
 unsigned int eprom;
 unsigned int qty;
-unsigned int totalSize;
 unsigned int received;
 unsigned int page;
 unsigned int page_received;
 bool rambank;
 unsigned int address;
+unsigned long tstamp;
+
 
 /*
 We have 2 banks of 32kB SRAM, each of witch is divided into 32 pages of 1kB (size of the
@@ -86,11 +95,16 @@ void setup() {
   delay(1000);
   Serial.println("EPROM EMULATOR 1.0");
   Serial.println("STARTING");
-
+#ifdef USESPI
   SPI.begin();
   SPI.setDataMode(SPI_MODE0);
   SPI.setClockDivider(SPI_CLOCK_DIV4);  // 4MHz
   SPI.setBitOrder(MSBFIRST);
+#else
+  // software SPI
+  pinMode(SSCLK, OUTPUT);
+  pinMode(SMOSI, OUTPUT);
+#endif
 
   pinMode(LDDATA, OUTPUT);
   pinMode(LDADDRL, OUTPUT);
@@ -128,6 +142,13 @@ void setup() {
   Serial.println("READY");
 }
 
+void spi_send(byte val) {
+#ifdef USESPI
+	SPI.transfer(val);
+#else
+	shiftOut(SMOSI, SSCLK, MSBFIRST, val);
+#endif
+}
 
 void next_page() {
   if ((page % 2) == 0)
@@ -239,14 +260,17 @@ void set_devsel() {
     digitalWrite(RESET, LOW);
   }
 
-  SPI.transfer(devsel);
+  spi_send(devsel);
   toggle(LDDEVSEL);
  }
 
 
 void toggle(byte pin) {
   digitalWrite(pin, HIGH);
-  // tw being 18ns, no need for a wait here I suppose...
+#if defined(ARDUINO_AVR_PROMICRO16)
+  // we need a bit of delay for the ProMicro
+  delayMicroseconds(1);
+#endif
   digitalWrite(pin, LOW);
 }
 
@@ -256,15 +280,15 @@ void upload_page() {
   address = page * 1024;
   addh = (byte)(address >> 8);
   for (byte i=0; i<4; i++) {
-    SPI.transfer(addh + i);
+    spi_send(addh + i);
     toggle(LDADDRH);
 
     for (unsigned int j=0; j<256; j++) {
       addl = (byte) j;
-      SPI.transfer(addl);
+      spi_send(addl);
       toggle(LDADDRL);
 
-      SPI.transfer(buffer[i*256 + j]);
+      spi_send(buffer[i*256 + j]);
       toggle(LDDATA);
       toggle(WRITE);
     }
@@ -274,34 +298,39 @@ void upload_page() {
 
 static const
 void clear_sram() {
-	// TODO: find a way of using a De Bruijn sequence to fill the SRAM...
-
-	SPI.transfer(0x00);
+	// TODO: would be nice to find a way of using a De Bruijn sequence to fill
+	// the SRAM; eg.
+	// 0000000010000001100000101000001110000100100001011000011010000111
+	// 1000100010011000101010001011100011001000110110001110100011111001
+	// 0010100100111001010110010110100101111001100110101001101110011101
+	// 1001111010011111101010101110101101101011111011011110111011111111
+	// But this requires a different HW design I think
+	spi_send(0x00);
 	toggle(LDDATA);
+
 	for (unsigned int addh=0; addh<256; addh++) {
-		SPI.transfer((byte)addh);
+		spi_send((byte)addh);
 		toggle(LDADDRH);
 
 		for (unsigned int addl=0; addl<256; addl++) {
-			SPI.transfer((byte)addl);
+			spi_send((byte)addl);
 			toggle(LDADDRL);
 
 			toggle(WRITE);
 		}
+		Serial.print(".");
 	}
+	Serial.println("\ndone");
 }
 
 
-//void serialEvent() {
 void serial_loop() {
 
   while (Serial.available()) {
-    //if (Serial.available()) {
     testmode = 0;
 
     if (rxmode == MCMD) {
       char inChar = (char)Serial.read();
-    //Serial.print(inChar);
       inputBuffer += inChar;
       if (inChar == '\n') {
         cmd = true;
@@ -318,13 +347,6 @@ void serial_loop() {
 }
 
 
-void updateTotalSize() {
-  if (eprom == EUNDEF)
-    totalSize = 0;
-  else
-    totalSize = 2048 * eprom * qty;
-}
-
 static const char cmdHelp[] PROGMEM = {
   "== Command set ==\n"
   "HELP: This help message\n"
@@ -332,10 +354,10 @@ static const char cmdHelp[] PROGMEM = {
   "ID?: Show firmware version\n"
   "MODEL?: Get the EPROM model currently selected\n"
   "MODEL <model>: Set the current EPROM model (2732 to 27512)\n"
-  "QTY?: Get the number of EPROMs (1 to 4, 27256: 1 or 2, 27512: 1)\n"
+  "QTY?: Get the number of EPROMs\n"
   "QTY <n>: Set number of EPROMs (1 to 4, 27256: 1 or 2, 27512: 1)\n"
   "DATA: Load the data block; expects a properly sized data block following\n"
-  "RUN: Enter the EPROM emulation mode\n"
+  "RUN: Enter the EPROM emulation mode; warning: any activity on this console will exit the emulation mode\n"
   "== Test Modes ==\n"
   "TST ADDH: ADDH Shift register (U5) test mode\n"
   "TST ADDL: ADDL Shift register (U4) test mode\n"
@@ -384,11 +406,9 @@ void help_h(char *params) {
 
 
 void loop() {
-	//Serial.println("loop");
 	serial_loop();
-	//delay(1);
 	if (testmode == 1) {
-		SPI.transfer(test_val);
+		spi_send(test_val);
 		toggle(testreg);
 		test_val+=step;
 	}
@@ -415,28 +435,42 @@ void loop() {
 
 		page_received++;
 		received = 0;
-
 		if (page_received >= (2*eprom*qty)) {
 			rxmode = MCMD;
 			Serial.println("DONE");
+		} else {
+			tstamp = millis();
+		}
+
+	}
+	else if (rxmode == MDATA) {
+		if ((millis() - tstamp) > 5000) {
+			Serial.println("Timeout: data upload aborted");
+			rxmode = MCMD;
 		}
 	}
 	else if (cmd) {
+		cmd = false;
 		inputBuffer.trim();
 		inputBuffer.toUpperCase();
-		if (inputBuffer == "HELP") {
-			help_h(NULL);
-			cmd = false;
-			inputBuffer = "";
-		}
-		else if (inputBuffer == "RUN") {
+		if (inputBuffer == "RUN") {
 			mode = SIMU;
 			set_devsel();
+			inputBuffer = "";
 		}
 		else {
+			if (mode == SIMU) {
+				Serial.println("Exiting simulation mode");
+			}
 			mode = PGM;
 			set_devsel();
-			if (inputBuffer == "ID?") {
+			if (inputBuffer == "") {
+			}
+			else if (inputBuffer == "HELP") {
+				help_h(NULL);
+				inputBuffer = "";
+			}
+			else if (inputBuffer == "ID?") {
 				Serial.println("EPROM EMULATOR 1.0");
 			}
 			else if (inputBuffer == "MODEL?") {
@@ -481,33 +515,46 @@ void loop() {
 					Serial.println("KO");
 				else {
 					qty = newq;
-					updateTotalSize();
 					Serial.println("OK");
 				}
 			}
 			else if (inputBuffer.startsWith("MODEL")) {
 				inputBuffer = inputBuffer.substring(5);
 				inputBuffer.trim();
-				if (inputBuffer == "27C16")
-					eprom = E27C16;
-				else if (inputBuffer == "27C32")
-					eprom = E27C32;
-				else if (inputBuffer == "27C64")
-					eprom = E27C64;
-				else if (inputBuffer == "27C128")
-					eprom = E27C128;
-				else if (inputBuffer == "27C256")
-					eprom = E27C256;
-				else if (inputBuffer == "27C512")
-					eprom = E27C512;
-				else
-					eprom = EUNDEF;
+				if (inputBuffer.startsWith("27")) {
+					inputBuffer = inputBuffer.substring(2);
+					if (inputBuffer.startsWith("C")) {
+						inputBuffer = inputBuffer.substring(1);
+					}
+					switch (inputBuffer.toInt()) {
+						case 16:
+							eprom = E27C16;
+							break;
+						case 32:
+							eprom = E27C32;
+							break;
+						case 64:
+							eprom = E27C64;
+							break;
+						case 128:
+							eprom = E27C128;
+							break;
+						case 256:
+							eprom = E27C256;
+							break;
+						case 512:
+							eprom = E27C512;
+							break;
+						default:
+							eprom = EUNDEF;
+							break;
+					}
+				}
 				qty = 1;
 				if (eprom == EUNDEF)
 					Serial.println("KO");
 				else
 					Serial.println("OK");
-				updateTotalSize();
 			}
 			else if (inputBuffer == "DATA") {
 				if (eprom == EUNDEF) {
@@ -523,6 +570,7 @@ void loop() {
 					received = 0;
 					address = page * 1024;
 					Serial.println("OK");
+					tstamp = millis();
 				}
 			}
 			else if (inputBuffer == "CLR") {
@@ -533,6 +581,7 @@ void loop() {
 				inputBuffer = inputBuffer.substring(3);
 				inputBuffer.trim();
 				testmode = 1;
+				test_val = 0;
 
 				if (inputBuffer.startsWith("ADDH")) {
 					testreg = LDADDRH;
