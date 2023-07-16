@@ -1,13 +1,21 @@
 #include <SPI.h>
 #include <CRC32.h>
 
-
+#if defined(ARDUINO_AVR_PROMICRO16)
+const int LDDATA = 11;
+const int LDADDRH = 10;
+const int LDADDRL = 12;
+const int LDDEVSEL = 8;
+const int WRITE = 7;
+const int RESET = 6;
+#else
 const int LDDATA = A1;
 const int LDADDRH = A0;
 const int LDADDRL = A2;
 const int LDDEVSEL = 8;
 const int WRITE = 7;
 const int RESET = 6;
+#endif
 
 #define EUNDEF  0xFF
 #define E27C16  0x01
@@ -75,6 +83,9 @@ void next_page();
 
 void setup() {
   Serial.begin(115200);
+  delay(1000);
+  Serial.println("EPROM EMULATOR 1.0");
+  Serial.println("STARTING");
 
   SPI.begin();
   SPI.setDataMode(SPI_MODE0);
@@ -279,12 +290,16 @@ void clear_all() {
 }
 
 
-void serialEvent() {
+//void serialEvent() {
+void serial_loop() {
+
   while (Serial.available()) {
-	testmode = 0;
+    //if (Serial.available()) {
+    testmode = 0;
 
     if (rxmode == MCMD) {
       char inChar = (char)Serial.read();
+    //Serial.print(inChar);
       inputBuffer += inChar;
       if (inChar == '\n') {
         cmd = true;
