@@ -1,3 +1,4 @@
+import os
 import serial
 import time
 from zlib import crc32
@@ -14,6 +15,8 @@ sizes = {  # in pages (of 1KB)
     "27C256": 32,
     "27C512": 64,
     }
+
+eproms = {p*1024: eprom for (eprom, p) in sizes.items()}
 
 
 def upload(eprom, qty, pages, port='/dev/ttyACM0'):
@@ -80,29 +83,8 @@ def random_page(i):
     buf = bytes(buf)
     return buf
 
+
 def grouper(iterable, n):
-    """
-    Collect data into fixed-length size iterables. The last block might
-    contain less elements as it will hold only the remaining number
-    of elements.
-
-    The invariant here is that the number of elements in the input
-    iterable and the sum of the number of elements of all iterables
-    generated from this function should be equal.
-
-    If ``iterable`` is an iterable of bytes or strings that you need to join
-    later, then :func:`iter_chunks`` is preferable, as it avoids this join
-    by slicing directly.
-
-    Args:
-        iterable (Iterable): an iterable
-        n (int): size of block to slice the iterable into
-
-    Yields:
-        fixed-length blocks as iterables. As mentioned, the last
-        iterable might be less populated.
-
-    """
     args = [iter(iterable)] * n
     stop_value = object()
     for _data in itertools.zip_longest(*args, fillvalue=stop_value):
@@ -111,32 +93,62 @@ def grouper(iterable, n):
 
 
 @click.command()
-@click.argument('eprom', type=click.Choice(sizes), default="27C512", required=True)
-@click.argument('qty', type=click.Choice(["1", "2", "4"]), default="1", required=True)
-@click.argument('binfiles', metavar='binfiles', default=None, nargs=-1)
-def cli(eprom, qty, binfiles):
-    n = int(qty)
-    eprom_size = sizes[eprom] * 1024
+@click.option('-E', '--eprom', type=click.Choice(sizes), default=None,
+              help="the EPROM type")
+@click.option('-n', '--qty', type=click.Choice(["1", "2", "4"]), default=None,
+              help="number of EPROMs to upload")
+@click.argument('binfiles', default=None, nargs=-1, metavar="BINFILE...")
 
+def cli(eprom, qty, binfiles):
+    """Upload EPROM content to the EPROM Emulator from the given files and start
+    the Emulation Mode.
+
+    If --eprom is not given, the EPROM type will be guessed from the size of a
+    given BINFILE.
+
+    If --qty is not given, it will be estimated from the number of BINFILE
+    given as argument.
+
+    If no BINFILE is given, random content is generated and uploaded (for
+    testing purpose); in this case, --eprom and --qty are mandatory.
+
+    """
+
+    if qty is None:
+        n = len(binfiles)
+    else:
+        n = int(qty)
     if binfiles:
+        if eprom is None:
+            binsize = os.stat(binfiles[0]).st_size
+            eprom = eproms.get(binsize)
+
+        eprom_size = sizes[eprom] * 1024
+
+        if n not in (1, 2, 4) or eprom is None:
+            raise click.Exception("Invalid parameters")
+
         if len(binfiles) != n:
             raise click.ClickException(
                 f"You must provide as many binary files as the quantity you selected ({n})"
             )
         buffers = [open(bf, "rb").read() for bf in binfiles]
         if any(len(buf) != eprom_size for buf in buffers):
+            breakpoint()
             raise click.ClickException(
-                f"At least on the binary files has not the correct size ({eprom_size})"
+                f"At least one of the binary files has not the correct size ({eprom_size})"
             )
         #
         pages = []
         for buf in buffers:
             pages.extend([bytes(p) for p in grouper(buf, 1024)])
     else:
+        if n not in (1, 2, 4) or eprom is None:
+            raise click.Exception("Invalid parameters")
         # generate random pages
         pages = [random_page(i) for i in range(sizes[eprom] * n)]
 
-    upload(eprom, int(qty), pages)
+    upload(eprom, n, pages)
 
 
 if __name__ == "__main__":
