@@ -3,6 +3,11 @@
 This is a simple EPROM Emulator capable of emulating up to 4 EPROMs, from the
 2716 (2KB) up to the 27512 (64KB), for a maximum total memory size of 64KB.
 
+It is designed to help hacking the firmware of old test equipment or vintage 
+computers; it allows to easily upload and test firmware images without having 
+to erase and burn a bunch of EPROM chips or to insert and remove EEPROM 
+equivalent chips.
+
 Possible configurations:
 
 EPROM | x1 | x2 | x4
@@ -16,15 +21,40 @@ EPROM | x1 | x2 | x4
 
 
 It is using SRAM to replace the EPROM chips, and a Sparkfun ProMicro (5v 16MHz
-version) to manage the configuration and upload of the EPROM imahe files.
+version) or an ESP32 to manage the configuration and upload of the EPROM imahe 
+files.
+
+Note: the hardware design is intented to use the ProMicro directly; using an 
+ESP32 module requires the use of jumper wires to connect the module to the PCB.
 
 Warning: the current version is working fine but suffers from a few design
-mistakes.
+mistakes that have been worked around in the firmware at the price of some 
+complexity and loss of performances when using the ProMicro.
+
+When using an ESP32 module (e.g. an esp32 devkit c), the default connection 
+pinout is as follows:
+
+Signal | PCB (A1)  | ESP32 
+-------|-----------|-------
+MOSI   | 5 (D2)    | 32
+SCLK   | 6 (D3)    | 33
+RESET  | 9 (D6)    | 27
+WRITE  | 10 (D7)   | 26
+DEVSEL | 11 (D8)   | 25
+ADDRH  | 13 (D10)  | 13
+DATA   | 14 (D11)  | 12
+ADDRL  | 15 (D12)  | 14
++5V    | 21        | 5V
+GND    | 3, 4, 23  | GND
+
+
+![Picture of the EPROM Emulator using an ESP32 devkit c as microcontroller](docs/eprom_emulator_esp32.jpg "ESP32 Devkit C module wired to the EPROM Emulator in place of the ProMicro")
 
 ## Connecting the emulator
 
 The emulator can emulate up to 4 EPROM chips according they are sharing all the
-bus and control lines but the CS (Chip Select) one.
+bus and control lines but the CS (Chip Select) one, up to a maximum total storage
+of 64KB.
 
 The idea is to be able to use it for vintage designs with several EPROMs chips
 used as described above. The main interface from the emulator (from connector
