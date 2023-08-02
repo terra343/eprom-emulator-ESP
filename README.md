@@ -62,6 +62,9 @@ J1, a ribbon cable with a DIP24 or DIP28 connector at the end) is plugged in
 the first EPROM socket, then the emulator provides 3 other CS lignes to be
 inserted in the pin 18 (2716, 2732) or 20 (2764, 27128, 27256, 27512).
 
+![Pinout of EPROMs 2716 to 27512](docs/eprom_pinout.svg "Pinout of EPROMs 2716 to 27512")
+
+
 Note: the CS line in the connector J1 can be disconnected removing the jumper
 JP1.
 
