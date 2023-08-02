@@ -35,7 +35,8 @@ inserted in the pin 18 (2716, 2732) or 20 (2764, 27128, 27256, 27512).
 Note: the CS line in the connector J1 can be disconnected removing the jumper
 JP1.
 
-![Picture of the EPROM Emulator connected to a Minipro TL866](docs/eprom_emulator.jpg)
+
+![Picture of the EPROM Emulator connected to a EIP 545B RF frequency counter](docs/eprom_emulator_EIP545B.jpg "Running the EIP 545B frequency counter from the EPROM Emulator to emulate 3 27128 EPROMs")
 
 ## Uploading EPROM image files
 
@@ -90,7 +91,7 @@ One uploaded, Emulation Mode of the EPROM Emulator is activated, and EPROMS are
 available for the target board.
 
 For example, you can use a Minipro programmer to check the content of the first
-/EPROM:
+EPROM:
 
 ```
 $ minipro -p M2732A@DIP24 -y -r 2732.dump
@@ -102,6 +103,8 @@ be2dcbe0c194ba7cc66a150f3666c6b9  2732_1.dump
 be2dcbe0c194ba7cc66a150f3666c6b9  2732.dump
 
 ```
+
+![Picture of the EPROM Emulator connected to a Minipro TL866](docs/eprom_emulator.jpg "Checking the content of the EPROM Emulator banks using the Minipro TL866")
 
 Warning: the SRAM chips holding the data are powered by the USB cable (via the
 ProMicro module) only, so you MUST keep the USB cable plugged in during the
