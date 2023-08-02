@@ -1,28 +1,57 @@
 #include <Arduino.h>
 #include <CRC32.h>
 
-#ifdef USESPI
+
+#if defined(ESP32)
+const int LDDATA = 12;
+const int LDADDRH = 13;
+const int LDADDRL = 14;
+const int LDDEVSEL = 25;
+const int WRITE = 26;
+const int RESET = 27;
+
+// changing this requires some refactoring in thr page handling logic, which is
+// not easy due to the infamous CS1/CS2 hw bug
+#define PAGESIZE 1024
+
+#if defined(USESPI)
 #include <SPI.h>
+
+#define VSPI_MISO   2
+#define VSPI_MOSI   32
+#define VSPI_SCLK   33
+
 #else
-const int SSCLK = 3;
-const int SMOSI = 2;
+const int SSCLK = 33;
+const int SMOSI = 32;
 #endif
 
+#else
 
-#if defined(ARDUINO_AVR_PROMICRO16)
+# ifdef USESPI
+#include <SPI.h>
+# else
+const int SSCLK = 3;
+const int SMOSI = 2;
+# endif
+
+#define PAGESIZE 1024
+
+# if defined(ARDUINO_AVR_PROMICRO16)
 const int LDDATA = 16;
 const int LDADDRH = 10; // /!\ BUG in the silkscreen
 const int LDADDRL = 14; //     these 2 are swapped
 const int LDDEVSEL = 8;
 const int WRITE = 7;
 const int RESET = 6;
-#else
+# else
 const int LDDATA = A1;
 const int LDADDRH = A0;
 const int LDADDRL = A2;
 const int LDDEVSEL = 8;
 const int WRITE = 7;
 const int RESET = 6;
+# endif
 #endif
 
 #define EUNDEF  0xFF
@@ -40,6 +69,9 @@ unsigned int page_received;
 bool rambank;
 unsigned int address;
 unsigned long tstamp;
+
+uint32_t while_loop_count = 0;
+uint32_t loop_count = 0;
 
 
 /*
@@ -74,7 +106,7 @@ bool rxmode;
 bool cmd;
 bool datapkt;
 String inputBuffer = "";
-byte buffer[1024];
+byte buffer[PAGESIZE];
 byte testmode = 0;  // 0 = no, 1 = 575, 2 = write in RAM
 int testreg;
 byte test_val = 0x00;
@@ -90,21 +122,25 @@ void set_devsel();
 void toggle(byte);
 void next_page();
 
+
 void setup() {
   Serial.begin(115200);
+  Serial.setDebugOutput(true);
   delay(1000);
   Serial.println("EPROM EMULATOR 1.0");
   Serial.println("STARTING");
+
 #ifdef USESPI
-  SPI.begin();
+  SPI.begin(VSPI_SCLK, VSPI_MISO, VSPI_MOSI);
   SPI.setDataMode(SPI_MODE0);
-  SPI.setClockDivider(SPI_CLOCK_DIV4);  // 4MHz
+  SPI.setClockDivider(SPI_CLOCK_DIV2);  // 8MHz?
   SPI.setBitOrder(MSBFIRST);
 #else
   // software SPI
   pinMode(SSCLK, OUTPUT);
   pinMode(SMOSI, OUTPUT);
 #endif
+
 
   pinMode(LDDATA, OUTPUT);
   pinMode(LDADDRL, OUTPUT);
@@ -129,7 +165,7 @@ void setup() {
   rambank = LOW;
   address = 0x0000;
 
-  for (int i=0; i<1024; i++) buffer[i] = 0;
+  for (int i=0; i<PAGESIZE; i++) buffer[i] = 0;
 
   digitalWrite(LDDATA, LOW);
   digitalWrite(LDADDRL, LOW);
@@ -198,7 +234,7 @@ void next_page() {
     }
   }
   page = page % 64;
-  address = page * 1024;
+  address = page * PAGESIZE;
 }
 
 
@@ -277,7 +313,7 @@ void toggle(byte pin) {
 
 void upload_page() {
   byte addl, addh;
-  address = page * 1024;
+  address = page * PAGESIZE;
   addh = (byte)(address >> 8);
   for (byte i=0; i<4; i++) {
     spi_send(addh + i);
@@ -293,13 +329,14 @@ void upload_page() {
       toggle(WRITE);
     }
   }
-  address += 1024;
+  address += PAGESIZE;
 }
+
 
 static const
 void clear_sram() {
 	// TODO: would be nice to find a way of using a De Bruijn sequence to fill
-	// the SRAM; eg.
+	// the SRAM; eg. (for 1 byte)
 	// 0000000010000001100000101000001110000100100001011000011010000111
 	// 1000100010011000101010001011100011001000110110001110100011111001
 	// 0010100100111001010110010110100101111001100110101001101110011101
@@ -325,24 +362,25 @@ void clear_sram() {
 
 
 void serial_loop() {
-
   while (Serial.available()) {
     testmode = 0;
+	char inChar = (char)Serial.read();
 
     if (rxmode == MCMD) {
-      char inChar = (char)Serial.read();
-      inputBuffer += inChar;
-      if (inChar == '\n') {
-        cmd = true;
-      }
+		inputBuffer += inChar;
+		if (inChar == '\n') {
+			cmd = true;
+			break;
+		}
     }
     else if (rxmode == MDATA) {
-      buffer[received++] = (byte)Serial.read();
-      if (received == 1024) {
-        datapkt = true;
-        break;
-      }
-    }
+		//Serial.print("#");
+		buffer[received++] = inChar;
+		if (received == PAGESIZE) {
+			datapkt = true;
+			break;
+		}
+	}
   }
 }
 
@@ -407,6 +445,7 @@ void help_h(char *params) {
 
 void loop() {
 	serial_loop();
+
 	if (testmode == 1) {
 		spi_send(test_val);
 		toggle(testreg);
@@ -421,7 +460,7 @@ void loop() {
 	}
 	else if (datapkt) {
 		datapkt = false;
-		uint32_t crc = CRC32::calculate(buffer, 1024);
+		uint32_t crc = CRC32::calculate(buffer, PAGESIZE);
 
 		Serial.print("PAGE:");
 		Serial.print(page);
@@ -469,6 +508,9 @@ void loop() {
 			else if (inputBuffer == "HELP") {
 				help_h(NULL);
 				inputBuffer = "";
+			}
+			else if (inputBuffer == "PAGESIZE?") {
+				Serial.println(PAGESIZE);
 			}
 			else if (inputBuffer == "ID?") {
 				Serial.println("EPROM EMULATOR 1.0");
@@ -568,7 +610,7 @@ void loop() {
 						page = 0;
 					page_received = 0;
 					received = 0;
-					address = page * 1024;
+					address = page * PAGESIZE;
 					Serial.println("OK");
 					tstamp = millis();
 				}
@@ -622,7 +664,7 @@ void loop() {
 					}
 					else {
 						Serial.print("WRITE  ");
-						for (int i=0; i<1024; i++) buffer[i] = ((i+step)%256);
+						for (int i=0; i<PAGESIZE; i++) buffer[i] = ((i+step)%256);
 						Serial.print("START: ");
 					}
 
