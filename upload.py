@@ -29,8 +29,10 @@ def upload(eprom, qty, pages, port='/dev/ttyACM0'):
     cnx.read_all()
     cnx.write(b"ID?\n")
     fwversion = wait_for(cnx).strip().decode()
-    if fwversion != "EPROM EMULATOR 1.0":
+    if not fwversion.startswith("EPROM EMULATOR"):
         print(f"Unsupported firmware {fwversion}; exiting")
+        return
+    print(f"Found {fwversion} on {port}")
 
     send_cmd(cnx, f"MODEL {eprom}\n".encode())
     send_cmd(cnx, f"QTY {qty}\n".encode())
@@ -93,13 +95,15 @@ def grouper(iterable, n):
 
 
 @click.command()
+@click.option('-d', '--device', default=None, 
+              help="Serial device to connect to; if unset, use the first device found on the machine.")
 @click.option('-E', '--eprom', type=click.Choice(sizes), default=None,
               help="the EPROM type")
 @click.option('-n', '--qty', type=click.Choice(["1", "2", "4"]), default=None,
               help="number of EPROMs to upload")
 @click.argument('binfiles', default=None, nargs=-1, metavar="BINFILE...")
 
-def cli(eprom, qty, binfiles):
+def cli(device, eprom, qty, binfiles):
     """Upload EPROM content to the EPROM Emulator from the given files and start
     the Emulation Mode.
 
@@ -113,6 +117,16 @@ def cli(eprom, qty, binfiles):
     testing purpose); in this case, --eprom and --qty are mandatory.
 
     """
+
+    if device is None:
+        import serial.tools.list_ports
+        for dev in serial.tools.list_ports.grep('(USB|ACM).*'):
+            device = dev.device
+            break
+        else:
+            raise click.Excpetion("Cannot find a serial port; please specify the serial device (e.g. /dev/ttyUSB1)")
+    if not device:
+        raise click.Excpetion("Please specify the serial device (e.g. /dev/ttyUSB1)")
 
     if qty is None:
         n = len(binfiles)
@@ -148,7 +162,7 @@ def cli(eprom, qty, binfiles):
         # generate random pages
         pages = [random_page(i) for i in range(sizes[eprom] * n)]
 
-    upload(eprom, n, pages)
+    upload(eprom, n, pages, port=device)
 
 
 if __name__ == "__main__":
